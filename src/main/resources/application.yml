@@ -1,0 +1,54 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/cicddb
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      connection-init-sql: SET TIME ZONE 'UTC'
+  thymeleaf:
+    cache: false
+    prefix: classpath:/templates/
+    suffix: .html
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        jdbc:
+          time_zone: UTC
+  ai:
+    ollama:
+      base-url: http://localhost:11434
+      chat:
+        model: llama3.2
+      embedding:                        # ← ADD THIS BLOCK
+        model: nomic-embed-text
+    vectorstore:                        # ← ADD THIS BLOCK
+      pgvector:
+        initialize-schema: true
+        index-type: HNSW
+        distance-type: COSINE_DISTANCE
+        dimensions: 768
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: cicd-notification-group
+      auto-offset-reset: earliest
+
+jwt:
+  secret: mySecretKey12345678901234567890123456789012
+  expiry-ms: 86400000
+
+server:
+  port: 8090
+
+jenkins:
+  base-url: http://localhost:8080
+  username: Shreyas
+  api-token: 110fea2311105087186fe9ae2897a9e8cd
+  log-max-lines: 500
+
+

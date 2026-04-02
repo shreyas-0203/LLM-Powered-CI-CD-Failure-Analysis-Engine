@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>CI/CD Intelligence — Login</title>
+    <style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Syne:wght@400;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #0d0f14;
+    --surface:  #13161e;
+    --border:   #1f2430;
+    --accent:   #4ade80;
+    --accent2:  #22d3ee;
+    --text:     #e2e8f0;
+    --muted:    #64748b;
+    --danger:   #f87171;
+    --mono:     'JetBrains Mono', monospace;
+    --sans:     'Syne', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 40px 40px;
+    opacity: 0.4;
+    pointer-events: none;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 2.5rem;
+    width: 420px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: -1px; left: 10%; right: 10%;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), var(--accent2), transparent);
+    border-radius: 2px;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 2rem;
+  }
+
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .logo-icon svg { width: 20px; height: 20px; }
+
+  .logo-text {
+    font-family: var(--sans);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--text);
+  }
+
+  .logo-sub {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-top: 1px;
+  }
+
+  .prompt-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 1.5rem;
+  }
+
+  .prompt-line span {
+    color: var(--accent);
+    font-size: 13px;
+  }
+
+  .prompt-line p {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  label {
+    display: block;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  input {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 14px;
+    padding: 10px 14px;
+    margin-bottom: 1.25rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input:focus { border-color: var(--accent); }
+
+  #error-msg {
+    display: none;
+    background: rgba(248,113,113,0.1);
+    border: 1px solid rgba(248,113,113,0.3);
+    border-radius: 6px;
+    color: var(--danger);
+    font-size: 12px;
+    padding: 8px 12px;
+    margin-bottom: 1rem;
+  }
+
+  button {
+    width: 100%;
+    background: var(--accent);
+    color: #0d0f14;
+    border: none;
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 11px;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    transition: opacity 0.2s, transform 0.1s;
+    position: relative;
+  }
+
+  button:hover { opacity: 0.9; }
+  button:active { transform: scale(0.99); }
+
+  button.loading { opacity: 0.6; pointer-events: none; }
+
+  .footer {
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .dot {
+    display: inline-block;
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    margin-right: 6px;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.3; }
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+    <div class="logo">
+        <div class="logo-icon">
+            <svg viewBox="0 0 20 20" fill="none">
+                <path d="M3 10l4-4 3 3 4-5 3 3" stroke="#0d0f14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+        </div>
+        <div>
+            <div class="logo-text">CI/CD Intelligence</div>
+            <div class="logo-sub">LLM-Powered Build Analyst</div>
+        </div>
+    </div>
+
+    <div class="prompt-line">
+        <span>$</span>
+        <p>authenticate to access platform</p>
+    </div>
+
+    <div id="error-msg"></div>
+
+    <label for="username">username</label>
+    <input type="text" id="username" placeholder="admin" autocomplete="off"/>
+
+    <label for="password">password</label>
+    <input type="password" id="password" placeholder="••••••••"/>
+
+    <button id="login-btn" onclick="doLogin()">
+        <span id="btn-text">→ sign in</span>
+    </button>
+
+    <div class="footer">
+        <span><span class="dot"></span>system online</span>
+        <span>port 8090</span>
+    </div>
+</div>
+
+<script>
+  document.getElementById('password').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') doLogin();
+  });
+
+  async function doLogin() {
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value;
+    const btn      = document.getElementById('login-btn');
+    const errEl    = document.getElementById('error-msg');
+    const btnText  = document.getElementById('btn-text');
+
+    if (!username || !password) {
+      showError('username and password required');
+      return;
+    }
+
+    btn.classList.add('loading');
+    btnText.textContent = '⟳ authenticating...';
+    errEl.style.display = 'none';
+
+    try {
+      const res = await fetch('/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+
+      if (!res.ok) throw new Error('invalid credentials');
+
+      const data = await res.json();
+      localStorage.setItem('jwt_token', data.token);
+      localStorage.setItem('username', data.username);
+      localStorage.setItem('role', data.role);
+
+      btnText.textContent = '✓ authenticated';
+      setTimeout(() => window.location.href = '/ui/dashboard', 500);
+
+    } catch (err) {
+      showError(err.message || 'login failed');
+      btn.classList.remove('loading');
+      btnText.textContent = '→ sign in';
+    }
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('error-msg');
+    el.textContent = '✗ ' + msg;
+    el.style.display = 'block';
+  }
+</script>
+</body>
+</html>

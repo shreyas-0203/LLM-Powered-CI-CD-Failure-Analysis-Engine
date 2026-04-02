@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title th:text="'Build #' + ${build.buildNumber} + ' — CI/CD Intelligence'">Build Detail</title>
+  <style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Syne:wght@400;600;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:      #0d0f14;
+    --surface: #13161e;
+    --card:    #181b24;
+    --border:  #1f2430;
+    --accent:  #4ade80;
+    --cyan:    #22d3ee;
+    --amber:   #fbbf24;
+    --red:     #f87171;
+    --purple:  #a78bfa;
+    --text:    #e2e8f0;
+    --muted:   #64748b;
+    --mono:    'JetBrains Mono', monospace;
+    --sans:    'Syne', sans-serif;
+  }
+
+  body { background: var(--bg); color: var(--text); font-family: var(--mono); min-height: 100vh; }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 40px 40px;
+    opacity: 0.25;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .layout { position: relative; z-index: 1; display: flex; min-height: 100vh; }
+
+  .sidebar {
+    width: 220px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 1.5rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+  }
+
+  .sidebar-logo {
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+    padding: 0 0.5rem 1rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 0.5rem;
+  }
+
+  .sidebar-logo span { display: block; font-size: 10px; color: var(--muted); font-weight: 400; margin-top: 2px; }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    color: var(--muted);
+    text-decoration: none;
+    transition: all 0.15s;
+  }
+
+  .nav-item:hover { background: var(--card); color: var(--text); }
+  .nav-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  .sidebar-footer {
+    margin-top: auto;
+    font-size: 11px;
+    color: var(--muted);
+    padding: 0.5rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .online-dot {
+    display: inline-block;
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    margin-right: 4px;
+    animation: pulse 2s infinite;
+  }
+
+  .main { margin-left: 220px; flex: 1; padding: 2rem; }
+
+  .topbar { display: flex; align-items: center; gap: 1rem; margin-bottom: 2rem; }
+
+  .back-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 7px 14px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.15s;
+  }
+
+  .back-btn:hover { color: var(--text); border-color: var(--text); }
+
+  .page-title { font-family: var(--sans); font-size: 20px; font-weight: 700; color: var(--text); }
+
+  .build-meta { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+
+  .badge {
+    display: inline-block;
+    font-size: 11px; font-weight: 600;
+    letter-spacing: 0.05em;
+    padding: 4px 10px;
+    border-radius: 4px;
+    text-transform: uppercase;
+  }
+
+  .badge-FAILURE  { background: rgba(248,113,113,0.15); color: var(--red);    border: 1px solid rgba(248,113,113,0.3); }
+  .badge-SUCCESS  { background: rgba(74,222,128,0.15);  color: var(--accent); border: 1px solid rgba(74,222,128,0.3); }
+  .badge-UNSTABLE { background: rgba(251,191,36,0.15);  color: var(--amber);  border: 1px solid rgba(251,191,36,0.3); }
+  .badge-ABORTED  { background: rgba(100,116,139,0.15); color: var(--muted);  border: 1px solid rgba(100,116,139,0.3); }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1.5rem; }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1.5rem; }
+
+  .card-title {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 1rem;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .card-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  .info-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(31,36,48,0.6);
+    gap: 1rem;
+  }
+
+  .info-row:last-child { border-bottom: none; }
+
+  .info-key { font-size: 11px; color: var(--muted); min-width: 130px; flex-shrink: 0; }
+
+  .info-val { font-size: 12px; color: var(--text); text-align: right; word-break: break-word; }
+
+  .metric-tile {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem;
+    text-align: center;
+  }
+
+  .metric-label { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+
+  .metric-val { font-family: var(--sans); font-size: 24px; font-weight: 700; }
+
+  .confidence-bar-bg { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin-top: 8px; }
+
+  .confidence-bar-fill { height: 100%; border-radius: 3px; background: var(--accent); }
+
+  .analysis-block {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .analysis-section { margin-bottom: 1.5rem; }
+  .analysis-section:last-child { margin-bottom: 0; }
+
+  .analysis-label {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .analysis-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  .analysis-text {
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.8;
+    padding: 14px 16px;
+    border-radius: 6px;
+  }
+
+  .analysis-text.danger { background: rgba(248,113,113,0.06); border-left: 3px solid var(--red); }
+  .analysis-text.warn   { background: rgba(251,191,36,0.06);  border-left: 3px solid var(--amber); }
+
+  .fix-steps {
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.8;
+    padding: 14px 16px;
+    border-radius: 6px;
+    background: rgba(74,222,128,0.06);
+    border-left: 3px solid var(--accent);
+  }
+
+  .fix-step { display: flex; gap: 10px; margin-bottom: 10px; }
+  .fix-step:last-child { margin-bottom: 0; }
+  .step-num { color: var(--accent); font-weight: 600; min-width: 24px; }
+
+  .log-block { background: #0a0c10; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-bottom: 1.5rem; }
+
+  .log-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .log-content {
+    padding: 1rem;
+    font-size: 11px;
+    line-height: 1.7;
+    color: #94a3b8;
+    max-height: 300px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  .pending-box {
+    background: var(--card);
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    padding: 3rem;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 1.5rem;
+  }
+
+  .pending-box .icon { font-size: 28px; margin-bottom: 1rem; }
+
+  .sev-CRITICAL { color: var(--red); }
+  .sev-HIGH     { color: var(--amber); }
+  .sev-MEDIUM   { color: var(--cyan); }
+  .sev-LOW      { color: var(--muted); }
+  .sev-UNKNOWN  { color: var(--muted); }
+
+  .conf-high   { color: #4ade80; }
+  .conf-medium { color: #fbbf24; }
+  .conf-low    { color: #f87171; }
+
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+</style>
+</head>
+<body>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      CI/CD Intelligence
+      <span>build failure analyst</span>
+    </div>
+    <a class="nav-item" href="/ui/dashboard">
+      <span class="nav-dot"></span> dashboard
+    </a>
+    <div class="sidebar-footer">
+      <span class="online-dot"></span> system online
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <a class="back-btn" href="/ui/dashboard">← back</a>
+      <div class="page-title"
+           th:text="${build.jobName} + ' — build #' + ${build.buildNumber}">
+        job — build #1
+      </div>
+      <div class="build-meta">
+        <span th:classappend="'badge badge-' + ${build.status}"
+              th:text="${build.status}">FAILURE</span>
+      </div>
+    </div>
+
+    <!-- ROW 1: BUILD INFO + ANALYSIS SUMMARY -->
+    <div class="grid-2">
+
+      <!-- Build info -->
+      <div class="card">
+        <div class="card-title">build info</div>
+        <div class="info-row">
+          <span class="info-key">job name</span>
+          <span class="info-val" th:text="${build.jobName}">—</span>
+        </div>
+        <div class="info-row">
+          <span class="info-key">build number</span>
+          <span class="info-val" th:text="'#' + ${build.buildNumber}">—</span>
+        </div>
+        <div class="info-row">
+          <span class="info-key">branch</span>
+          <span class="info-val" th:text="${build.branch ?: '—'}">—</span>
+        </div>
+        <div class="info-row">
+          <span class="info-key">triggered by</span>
+          <span class="info-val" th:text="${build.triggeredBy ?: '—'}">—</span>
+        </div>
+        <div class="info-row">
+          <span class="info-key">duration</span>
+          <span class="info-val"
+                th:text="${build.durationMs != null ? (build.durationMs / 1000) + 's' : '—'}">—</span>
+        </div>
+        <div class="info-row">
+          <span class="info-key">created at</span>
+          <span class="info-val"
+                th:text="${#temporals.format(build.createdAt, 'dd MMM yyyy HH:mm:ss')}">—</span>
+        </div>
+      </div>
+
+      <!-- Analysis summary -->
+      <div class="card" th:if="${analysis != null}">
+        <div class="card-title">llm analysis summary</div>
+        <div class="info-row">
+          <span class="info-key">failure type</span>
+          <span class="info-val" th:text="${analysis.failureType}">—</span>
+        </div>
+        <div class="info-row">
+          <span class="info-key">severity</span>
+          <span th:classappend="'info-val sev-' + ${analysis.severity}"
+                th:text="${analysis.severity}">—</span>
+        </div>
+        <div class="info-row">
+          <span class="info-key">affected component</span>
+          <span class="info-val" th:text="${analysis.affectedComponent ?: '—'}">—</span>
+        </div>
+        <div class="info-row">
+          <span class="info-key">llm parsed ok</span>
+          <span class="info-val"
+                th:text="${analysis.llmParsedSuccessfully ? '✓ yes' : '✗ no'}">—</span>
+        </div>
+        <div class="info-row">
+          <span class="info-key">analysed at</span>
+          <span class="info-val"
+                th:text="${#temporals.format(analysis.analyzedAt, 'dd MMM yyyy HH:mm:ss')}">—</span>
+        </div>
+        <div class="info-row" style="flex-direction: column; align-items: flex-start; gap: 6px;">
+          <span class="info-key">confidence score</span>
+          <div style="width: 100%;">
+            <span class="info-val" th:text="${analysis.confidenceScore + '%'}">0%</span>
+            <div class="confidence-bar-bg">
+              <div class="confidence-bar-fill"
+                   th:style="|width: ${analysis.confidenceScore}%|">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- No analysis yet -->
+      <div class="pending-box" th:unless="${analysis != null}">
+        <div class="icon">⟳</div>
+        analysis pending — ollama is still processing this build
+      </div>
+    </div>
+
+    <!-- ROW 2: METRIC TILES -->
+    <div class="grid-3" th:if="${analysis != null}">
+      <div class="metric-tile">
+        <div class="metric-label">failure type</div>
+        <div class="metric-val" style="font-size: 15px; letter-spacing: 0.03em;"
+             th:text="${analysis.failureType}">—</div>
+      </div>
+      <div class="metric-tile">
+        <div class="metric-label">severity</div>
+        <div th:classappend="'metric-val sev-' + ${analysis.severity}"
+             th:text="${analysis.severity}">—</div>
+      </div>
+      <div class="metric-tile">
+        <div class="metric-label">confidence</div>
+        <div class="metric-val"
+             th:classappend="${analysis.confidenceScore >= 80 ? 'conf-high' : (analysis.confidenceScore >= 50 ? 'conf-medium' : 'conf-low')}"
+             th:text="${analysis.confidenceScore + '%'}">0%</div>
+      </div>
+    </div>
+
+    <!-- ROW 3: ROOT CAUSE + STACK TRACE + SUGGESTED FIX -->
+    <div th:if="${analysis != null}">
+      <div class="analysis-block">
+
+        <!-- Root Cause -->
+        <div class="analysis-section">
+          <div class="analysis-label">🔴 root cause — what went wrong</div>
+          <div class="analysis-text danger" th:text="${analysis.rootCause}">—</div>
+        </div>
+
+        <!-- Stack Trace Summary -->
+        <div class="analysis-section"
+             th:if="${analysis.stackTraceSummary != null and !#strings.isEmpty(analysis.stackTraceSummary)}">
+          <div class="analysis-label">⚠️ stack trace summary</div>
+          <div class="analysis-text warn" th:text="${analysis.stackTraceSummary}">—</div>
+        </div>
+
+        <!-- Suggested Fix -->
+        <div class="analysis-section">
+          <div class="analysis-label">✅ suggested fix — actions to take</div>
+          <div class="fix-steps">
+            <div th:each="line,i : ${#strings.arraySplit(analysis.suggestedFix, '.')}"
+                 th:if="${!#strings.isEmpty(#strings.trim(line))}"
+                 class="fix-step">
+              <span class="step-num" th:text="${i.index + 1} + '.'">1.</span>
+              <span th:text="${#strings.trim(line)}">step</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ROW 4: RAW LOG SNIPPET -->
+    <div th:if="${build.rawLogSnippet != null and !#strings.isEmpty(build.rawLogSnippet)}">
+      <div class="log-block">
+        <div class="log-header">
+          <span>console log snippet (cleaned)</span>
+          <span th:text="${#strings.length(build.rawLogSnippet)} + ' chars'">0 chars</span>
+        </div>
+        <pre class="log-content" th:text="${build.rawLogSnippet}"></pre>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+  if (!localStorage.getItem('jwt_token')) window.location.href = '/ui/login';
+</script>
+</body>
+</html>
